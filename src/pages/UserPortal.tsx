@@ -281,256 +281,158 @@ export const UserPortal: React.FC = () => {
         </div>
       </header>
 
-      {/* ACTIVE VIEW — EXACT old victim.html split layout */}
+      {/* ACTIVE VIEW — Full-screen mobile-responsive map with 3 right-side floating buttons */}
       {step === 'active' && activeCase ? (
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[360px_1fr] overflow-hidden relative">
-          {/* Left Sidebar */}
-          <aside className="bg-[#111d35] border-r border-[#243556] overflow-y-auto p-3.5 flex flex-col gap-3">
-            {/* 1. Ambulance Status Card */}
-            <div className="bg-[#182644] border border-[#10b981]/40 rounded-[10px] p-3">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#34d399] mb-2">
-                🚑 Ambulance Status
-              </div>
-
-              {!assignedAmbulance ? (
-                <div className="bg-[#0ea5e9]/10 border border-[#0ea5e9]/35 rounded-lg p-3 text-center text-[#7dd3fc] text-xs leading-relaxed">
-                  <div className="text-xl mb-1">📡</div>
-                  <b>Ambulance has been requested.</b>
-                  <br />
-                  Waiting for driver to accept…
+        <div className="relative flex-1 w-full overflow-hidden">
+          {/* Compact Top Floating HUD Pill */}
+          <div className="absolute top-3 left-3 right-3 z-[600] pointer-events-none">
+            <div className="bg-[#0f172a]/92 backdrop-blur-md border border-white/15 rounded-xl px-3.5 py-2 flex items-center gap-4 shadow-2xl max-w-lg">
+              <div className="shrink-0">
+                <div className="text-[9px] uppercase font-bold text-[#94a3b8]">ETA</div>
+                <div className="text-base sm:text-lg font-black font-mono text-[#10b981] leading-tight">
+                  {activeCase.etaMinutes ? `${activeCase.etaMinutes}m` : '—'}
                 </div>
-              ) : (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="bg-black/30 p-2 rounded">
-                      <div className="text-[#94a3b8] text-[10px]">Vehicle</div>
-                      <b className="text-white">{assignedAmbulance.id}</b>
-                    </div>
-                    <div className="bg-black/30 p-2 rounded">
-                      <div className="text-[#94a3b8] text-[10px]">Driver</div>
-                      <b className="text-white">{assignedAmbulance.driverName}</b>
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center bg-black/40 px-3 py-2 rounded-lg">
-                    <div>
-                      <div className="text-[10px] text-[#94a3b8]">ETA</div>
-                      <div className="text-2xl font-black text-[#10b981] font-mono">
-                        {activeCase.etaMinutes ? `${activeCase.etaMinutes} min` : '—'}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[10px] text-[#94a3b8]">Distance Away</div>
-                      <div className="text-xl font-extrabold font-mono text-white">
-                        {activeCase.remainingDistanceKm !== undefined
-                          ? `${activeCase.remainingDistanceKm} km`
-                          : '—'}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="bg-[#10b981]/10 border border-[#10b981]/30 px-2.5 py-1.5 rounded text-[11px] text-[#6ee7b7]">
-                    🟢 Smart corridor active — signals turning green
-                  </div>
+              </div>
+              <div className="shrink-0">
+                <div className="text-[9px] uppercase font-bold text-[#94a3b8]">Dist</div>
+                <div className="text-base sm:text-lg font-black font-mono text-white leading-tight">
+                  {activeCase.remainingDistanceKm !== undefined
+                    ? `${activeCase.remainingDistanceKm}km`
+                    : '—'}
                 </div>
-              )}
-
-              <button
-                onClick={handleOpenCall}
-                className="w-full mt-2.5 py-2 rounded-lg bg-[#ef4444] hover:bg-red-600 text-white text-xs font-bold cursor-pointer"
-              >
-                📞 Talk with Ambulance Team
-              </button>
-            </div>
-
-            {/* 2. Your Location */}
-            <div className="bg-[#182644] border border-[#243556] rounded-[10px] p-3">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#94a3b8] mb-1.5">
-                📍 Your Location
               </div>
-              <div className="text-xs text-[#cbd5e1] mb-2 font-mono">
-                {activeCase.lat.toFixed(5)}°N, {activeCase.lng.toFixed(5)}°E
-              </div>
-              <div className="flex gap-1.5">
-                <input
-                  value={landmarkInput}
-                  onChange={(e) => setLandmarkInput(e.target.value)}
-                  placeholder="Add landmark e.g. near blue ATM…"
-                  className="flex-1 bg-[#0c1424] border border-[#243556] rounded-md px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#0ea5e9]"
-                />
-                <button
-                  onClick={handleSendLandmark}
-                  className="px-3 py-1.5 rounded-md bg-[#10b981] hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Send
-                </button>
-              </div>
-              {landmarkSent && (
-                <div className="text-[11px] text-[#10b981] mt-1">✓ Sent to driver</div>
-              )}
-            </div>
-
-            {/* 3. First-Aid AI Assistant */}
-            <div className="bg-[#182644] border border-[#243556] rounded-[10px] overflow-hidden flex flex-col flex-1 min-h-[220px]">
-              <div className="px-3 py-2 bg-[#0f172a] border-b border-[#243556] flex justify-between items-center">
-                <span className="text-[11px] font-extrabold text-[#38bdf8]">
-                  🤖 FIRST-AID AI ASSISTANT
-                </span>
-                <span className="text-[10px] text-[#10b981] font-bold">Online</span>
-              </div>
-              <div className="flex-1 overflow-y-auto p-2.5 space-y-2 bg-[#090e18]">
-                {aiMessages.map((m, i) => (
-                  <div
-                    key={i}
-                    className={`flex ${m.who === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-[90%] px-3 py-2 rounded-xl text-[11.5px] whitespace-pre-line ${
-                        m.who === 'user'
-                          ? 'bg-[#059669] text-white rounded-br-sm'
-                          : 'bg-[#1e3a8a] text-[#eff6ff] rounded-bl-sm'
-                      }`}
-                    >
-                      {m.text}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="px-2 py-1.5 bg-[#0f172a] border-t border-[#243556] flex flex-wrap gap-1">
-                {['Bleeding', 'Unconscious', 'Fracture', 'Crash'].map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => handleAskAI(t)}
-                    className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 hover:bg-blue-600 text-slate-200 cursor-pointer"
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleAskAI(aiInput);
-                }}
-                className="p-2 bg-[#0c1424] border-t border-[#243556] flex gap-1.5"
-              >
-                <input
-                  value={aiInput}
-                  onChange={(e) => setAiInput(e.target.value)}
-                  placeholder="Ask first-aid question…"
-                  className="flex-1 bg-[#0b1120] border border-[#243556] rounded px-2.5 py-1.5 text-xs text-white outline-none"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-1.5 rounded bg-[#10b981] text-white text-xs font-bold cursor-pointer"
-                >
-                  Ask
-                </button>
-              </form>
-            </div>
-          </aside>
-
-          {/* Right Map Area: ONLY User location + Assigned ambulance */}
-          <div className="relative h-full w-full">
-            {/* Floating HUD Pill */}
-            <div className="absolute top-3 left-3 right-3 z-[600] pointer-events-none">
-              <div className="bg-[#0f172a]/92 backdrop-blur-md border border-white/15 rounded-[10px] px-4 py-2 flex items-center gap-5 shadow-2xl max-w-xl">
-                <div>
-                  <div className="text-[9px] uppercase font-bold text-[#94a3b8]">ETA</div>
-                  <div className="text-lg font-black font-mono text-[#10b981]">
-                    {activeCase.etaMinutes ? `${activeCase.etaMinutes} min` : '—'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[9px] uppercase font-bold text-[#94a3b8]">Distance</div>
-                  <div className="text-lg font-black font-mono text-white">
-                    {activeCase.remainingDistanceKm !== undefined
-                      ? `${activeCase.remainingDistanceKm} km`
-                      : '—'}
-                  </div>
-                </div>
-                <div className="text-xs text-[#38bdf8] font-medium truncate">
-                  {assignedAmbulance
-                    ? `🟢 ${assignedAmbulance.id} (${assignedAmbulance.driverName}) — ${activeCase.status}`
-                    : 'Ambulance dispatched — waiting to start'}
-                </div>
+              <div className="min-w-0 flex-1 text-[11px] sm:text-xs text-[#38bdf8] font-medium truncate">
+                {assignedAmbulance
+                  ? `🟢 ${assignedAmbulance.id} · ${activeCase.status}`
+                  : 'Waiting for ambulance to accept…'}
               </div>
             </div>
-
-            <SATSSMap
-              center={[activeCase.lat, activeCase.lng]}
-              zoom={14}
-              height="100%"
-              cases={[activeCase]}
-              ambulances={assignedAmbulance ? [assignedAmbulance] : []}
-              fitBoundsPoints={
-                assignedAmbulance
-                  ? [
-                      [activeCase.lat, activeCase.lng],
-                      [assignedAmbulance.lat, assignedAmbulance.lng],
-                    ]
-                  : undefined
-              }
-            />
-
-            {/* Floating Chatbot button + Driver Chat button right below it */}
-            <div className="absolute bottom-14 right-4 z-[700] flex flex-col gap-2">
-              <button
-                onClick={() => setActivePanel(activePanel === 'bot' ? 'none' : 'bot')}
-                className="w-12 h-12 rounded-full bg-[#1e3a8a] hover:bg-blue-700 text-white shadow-xl border border-blue-400/40 flex items-center justify-center cursor-pointer"
-                title="First-Aid Chatbot"
-              >
-                <Bot className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => setActivePanel(activePanel === 'driver' ? 'none' : 'driver')}
-                className="w-12 h-12 rounded-full bg-[#10b981] hover:bg-emerald-600 text-white shadow-xl border border-emerald-300/40 flex items-center justify-center cursor-pointer"
-                title="Chat with Driver"
-              >
-                <MessageSquare className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Popover for Driver Chat or Bot */}
-            {activePanel !== 'none' && (
-              <div className="absolute bottom-14 right-20 z-[700] w-80 max-w-[85vw] shadow-2xl">
-                <div className="relative">
-                  <button
-                    onClick={() => setActivePanel('none')}
-                    className="absolute -top-2 -right-2 z-10 w-6 h-6 rounded-full bg-slate-800 text-white border border-slate-600 flex items-center justify-center cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                  {activePanel === 'driver' ? (
-                    <CaseChatPanel
-                      caseId={activeCase.id}
-                      role="user"
-                      senderName="Emergency Caller"
-                      title="Driver Chat"
-                      dark
-                      quickMessages={['Please hurry!', 'Near main gate.', 'Patient conscious.']}
-                    />
-                  ) : (
-                    <div className="bg-[#0f172a] border border-[#243556] rounded-2xl p-3 text-xs space-y-2">
-                      <div className="font-bold text-[#38bdf8]">First-Aid Quick Help</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {Object.keys(FIRST_AID_TOPICS).map((k) => (
-                          <button
-                            key={k}
-                            onClick={() => handleAskAI(k)}
-                            className="px-2.5 py-1 rounded-full bg-blue-900/60 hover:bg-blue-700 text-blue-100 capitalize cursor-pointer"
-                          >
-                            {k}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="text-slate-300 bg-black/30 p-2 rounded max-h-40 overflow-y-auto whitespace-pre-line">
-                        {aiMessages[aiMessages.length - 1]?.text}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
+
+          <SATSSMap
+            center={[activeCase.lat, activeCase.lng]}
+            zoom={14}
+            height="100%"
+            cases={[activeCase]}
+            ambulances={assignedAmbulance ? [assignedAmbulance] : []}
+            fitBoundsPoints={
+              assignedAmbulance
+                ? [
+                    [activeCase.lat, activeCase.lng],
+                    [assignedAmbulance.lat, assignedAmbulance.lng],
+                  ]
+                : undefined
+            }
+          />
+
+          {/* 3 Floating Right-Side Buttons: Chat with Driver, Chat with AI, Call Driver */}
+          <div className="absolute bottom-20 right-3.5 z-[700] flex flex-col gap-2.5">
+            <button
+              onClick={() => setActivePanel(activePanel === 'driver' ? 'none' : 'driver')}
+              className="w-12 h-12 rounded-full bg-[#10b981] hover:bg-emerald-600 text-white shadow-xl border-2 border-emerald-300/50 flex items-center justify-center transition active:scale-95 cursor-pointer"
+              title="Chat with Driver"
+              aria-label="Chat with Driver"
+            >
+              <MessageSquare className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => setActivePanel(activePanel === 'bot' ? 'none' : 'bot')}
+              className="w-12 h-12 rounded-full bg-[#1d4ed8] hover:bg-blue-600 text-white shadow-xl border-2 border-blue-300/50 flex items-center justify-center transition active:scale-95 cursor-pointer"
+              title="Chat with AI"
+              aria-label="Chat with AI"
+            >
+              <Bot className="w-5 h-5" />
+            </button>
+            <button
+              onClick={handleOpenCall}
+              className="w-12 h-12 rounded-full bg-[#ef4444] hover:bg-red-600 text-white shadow-xl border-2 border-red-300/50 flex items-center justify-center transition active:scale-95 cursor-pointer"
+              title="Call Driver"
+              aria-label="Call Driver"
+            >
+              <Phone className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Small Popover Box for Driver Chat or AI First-Aid Chat */}
+          {activePanel !== 'none' && (
+            <div className="absolute bottom-20 right-[4.5rem] left-3 sm:left-auto z-[700] sm:w-80 shadow-2xl">
+              <div className="relative">
+                <button
+                  onClick={() => setActivePanel('none')}
+                  className="absolute -top-2.5 -right-2.5 z-10 w-6 h-6 rounded-full bg-slate-900 text-white border border-slate-600 flex items-center justify-center cursor-pointer"
+                  aria-label="Close panel"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+                {activePanel === 'driver' ? (
+                  <CaseChatPanel
+                    caseId={activeCase.id}
+                    role="user"
+                    senderName="Emergency Caller"
+                    title="Chat with Driver"
+                    dark
+                    quickMessages={['Please hurry!', 'Near main gate.', 'Patient conscious.']}
+                  />
+                ) : (
+                  <div className="bg-[#0f172a] border border-[#243556] rounded-2xl overflow-hidden flex flex-col max-h-80 text-xs shadow-2xl">
+                    <div className="px-3 py-2 bg-[#080f1e] border-b border-[#243556] flex items-center justify-between">
+                      <span className="font-extrabold text-[#38bdf8]">🤖 First-Aid AI</span>
+                      <span className="text-[10px] text-[#10b981] font-bold">Online</span>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-2.5 space-y-2 bg-[#090e18] min-h-[140px]">
+                      {aiMessages.map((m, i) => (
+                        <div
+                          key={i}
+                          className={`flex ${m.who === 'user' ? 'justify-end' : 'justify-start'}`}
+                        >
+                          <div
+                            className={`max-w-[90%] px-2.5 py-1.5 rounded-xl text-[11px] whitespace-pre-line ${
+                              m.who === 'user'
+                                ? 'bg-[#059669] text-white rounded-br-sm'
+                                : 'bg-[#1e3a8a] text-[#eff6ff] rounded-bl-sm'
+                            }`}
+                          >
+                            {m.text}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="px-2 py-1.5 bg-[#0f172a] border-t border-[#243556] flex flex-wrap gap-1">
+                      {['Bleeding', 'Unconscious', 'Fracture', 'Crash'].map((t) => (
+                        <button
+                          key={t}
+                          onClick={() => handleAskAI(t)}
+                          className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 hover:bg-blue-600 text-slate-200 cursor-pointer"
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleAskAI(aiInput);
+                      }}
+                      className="p-2 bg-[#0c1424] border-t border-[#243556] flex gap-1.5"
+                    >
+                      <input
+                        value={aiInput}
+                        onChange={(e) => setAiInput(e.target.value)}
+                        placeholder="Ask first-aid…"
+                        className="flex-1 bg-[#0b1120] border border-[#243556] rounded px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 rounded bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Ask
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         /* PRE-ACTIVE ENTRY FLOW (Dialer → Questionnaire → Location → Summary) */
