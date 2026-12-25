@@ -92,6 +92,15 @@ export interface SimulatedVehicle {
   caseId: string | null;
 }
 
+export interface TrafficLight {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  state: 'red' | 'green';
+  routeId: string;
+}
+
 export interface ChatMessage {
   id: string;
   caseId: string;

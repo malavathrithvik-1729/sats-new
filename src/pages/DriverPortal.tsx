@@ -17,12 +17,14 @@ import {
   Radio,
 } from 'lucide-react';
 import { useSATSS } from '../context/SATSSContext';
-import type { CaseStatus, RouteOption } from '../types/satss';
+import type { CaseStatus, RouteOption, TrafficLight } from '../types/satss';
 import {
   calculateDistanceKm,
+  generateTrafficLightsAlongRoute,
   SIMULATED_ROAD_CONDITIONS,
   SIMULATED_WEATHER,
 } from '../data/mockData';
+import { fetchOSRMRoutes } from '../lib/osrmRouting';
 import { SATSSMap } from '../components/SATSSMap';
 import { CaseChatPanel } from '../components/CaseChatPanel';
 
@@ -50,6 +52,10 @@ export const DriverPortal: React.FC = () => {
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<RouteOption | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
+  const [routeOptions, setRouteOptions] = useState<RouteOption[]>([]);
+  const [trafficLights, setTrafficLights] = useState<TrafficLight[]>([]);
+  const [activeSignalMsg, setActiveSignalMsg] = useState<string>('Standby');
+  const [showWeatherModal, setShowWeatherModal] = useState(false);
 
   const animTimerRef = useRef<number | null>(null);
   const notifTimersRef = useRef<number[]>([]);
@@ -66,9 +72,22 @@ export const DriverPortal: React.FC = () => {
     myAssignedCases[0] ??
     null;
 
-  const routeOptions = useMemo(() => {
-    if (!activeCase) return [];
-    return getRoutesForCase(activeCase.id, currentAmb.id);
+  // Fetch real road-snapped routes from Open Source Routing Machine (OSRM)
+  useEffect(() => {
+    if (!activeCase) {
+      setRouteOptions([]);
+      setTrafficLights([]);
+      return;
+    }
+    let cancelled = false;
+    fetchOSRMRoutes([currentAmb.lat, currentAmb.lng], [activeCase.lat, activeCase.lng]).then(
+      (routes) => {
+        if (!cancelled) setRouteOptions(routes);
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
   }, [activeCase?.id, currentAmb.id]);
 
   // Cleanup timers on unmount
@@ -88,6 +107,9 @@ export const DriverPortal: React.FC = () => {
   const handleSelectRoute = (route: RouteOption) => {
     if (!activeCase) return;
     setSelectedRoute(route);
+    const sigs = generateTrafficLightsAlongRoute(route);
+    setTrafficLights(sigs);
+    setActiveSignalMsg(`${sigs.length} signals on route — waiting to start`);
     selectRoute(activeCase.id, currentAmb.id, route);
   };
 
@@ -133,6 +155,24 @@ export const DriverPortal: React.FC = () => {
       const nextStatus: CaseStatus | undefined =
         progress > 0.65 ? 'Approaching location' : undefined;
 
+      // Auto-turn traffic lights GREEN when ambulance approaches within 180m
+      setTrafficLights((prev) => {
+        let nearestMsg = '';
+        const updated = prev.map((sig) => {
+          const dKm = calculateDistanceKm(lat, lng, sig.lat, sig.lng);
+          if (dKm <= 0.25 && sig.state !== 'green') {
+            nearestMsg = `${sig.name} — GREEN (${Math.round(dKm * 1000)}m)`;
+            return { ...sig, state: 'green' as const };
+          }
+          if (dKm <= 0.25 && !nearestMsg) {
+            nearestMsg = `${sig.name} — GREEN (${Math.round(dKm * 1000)}m)`;
+          }
+          return sig;
+        });
+        if (nearestMsg) setActiveSignalMsg(nearestMsg);
+        return updated;
+      });
+
       updateAmbulancePosition(
         activeCase.id,
         currentAmb.id,
@@ -170,6 +210,12 @@ export const DriverPortal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowWeatherModal((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 cursor-pointer"
+            >
+              <CloudSun className="w-3.5 h-3.5" /> {SIMULATED_WEATHER.temperatureC}°C
+            </button>
             <select
               value={selectedAmbId}
               onChange={(e) => setSelectedAmbId(e.target.value)}
@@ -320,7 +366,12 @@ export const DriverPortal: React.FC = () => {
                   routes={routeOptions}
                   selectedRouteId={selectedRoute?.id ?? activeCase.selectedRouteId}
                   vehicles={state.vehicles.filter((v) => v.caseId === activeCase.id)}
+                  trafficLights={trafficLights}
                 />
+                <div className="mt-2.5 flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-slate-900 text-emerald-400 font-medium">
+                  <span>Signal Corridor: {activeSignalMsg}</span>
+                  <span className="text-slate-400">{trafficLights.filter((s) => s.state === 'green').length}/{trafficLights.length} GREEN</span>
+                </div>
               </div>
 
               {/* 3 Route Options */}

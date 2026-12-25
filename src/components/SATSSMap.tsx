@@ -6,6 +6,7 @@ import type {
   Hospital,
   RouteOption,
   SimulatedVehicle,
+  TrafficLight,
 } from '../types/satss';
 import { DEFAULT_CENTER } from '../data/mockData';
 
@@ -17,6 +18,7 @@ interface SATSSMapProps {
   ambulances?: Ambulance[];
   cases?: EmergencyCase[];
   vehicles?: SimulatedVehicle[];
+  trafficLights?: TrafficLight[];
   routes?: RouteOption[];
   selectedRouteId?: string | null;
   onSelectAmbulance?: (amb: Ambulance) => void;
@@ -42,6 +44,7 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
   ambulances = [],
   cases = [],
   vehicles = [],
+  trafficLights = [],
   routes = [],
   selectedRouteId = null,
   onSelectAmbulance,
@@ -189,7 +192,32 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
       if (onSelectVehicle) m.on('click', () => onSelectVehicle(v));
       m.addTo(group);
     });
-  }, [hospitals, ambulances, cases, vehicles, routes, selectedRouteId, onSelectAmbulance, onSelectVehicle, onSelectHospital, onSelectCase]);
+
+    // Traffic Lights (Red / Green auto-corridor signal)
+    trafficLights.forEach((sig) => {
+      if (!sig || !isValidCoord(sig.lat, sig.lng)) return;
+      const isGreen = sig.state === 'green';
+      const icon = L.divIcon({
+        className: 'custom-signal-icon',
+        html: `<div style="width:16px;height:30px;border-radius:6px;background:#0f172a;border:2px solid ${
+          isGreen ? '#22c55e' : '#ef4444'
+        };box-shadow:0 0 ${isGreen ? '12px rgba(34,197,94,0.9)' : '6px rgba(239,68,68,0.5)'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;">
+          <div style="width:7px;height:7px;border-radius:9999px;background:${isGreen ? '#334155' : '#ef4444'};"></div>
+          <div style="width:7px;height:7px;border-radius:9999px;background:#334155;"></div>
+          <div style="width:7px;height:7px;border-radius:9999px;background:${isGreen ? '#22c55e' : '#334155'};"></div>
+        </div>`,
+        iconSize: [16, 30],
+        iconAnchor: [8, 15],
+      });
+      L.marker([sig.lat, sig.lng], { icon })
+        .bindPopup(
+          `<div style="font-size:12px;"><strong>${sig.name}</strong><br/>Status: <strong style="color:${
+            isGreen ? '#16a34a' : '#dc2626'
+          };">${sig.state.toUpperCase()}</strong></div>`
+        )
+        .addTo(group);
+    });
+  }, [hospitals, ambulances, cases, vehicles, trafficLights, routes, selectedRouteId, onSelectAmbulance, onSelectVehicle, onSelectHospital, onSelectCase]);
 
   return (
     <div

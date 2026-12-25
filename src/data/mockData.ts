@@ -6,20 +6,21 @@ import type {
   RouteOption,
   SATSSState,
   SimulatedVehicle,
+  TrafficLight,
   WeatherInfo,
 } from '../types/satss';
 
 // Center: Kamareddy, Telangana, India
-export const DEFAULT_CENTER: [number, number] = [18.321, 78.3422];
+export const DEFAULT_CENTER: [number, number] = [18.3228, 78.3375];
 
-// STRICTLY GOVERNMENT HOSPITALS ONLY — KAMAREDDY, TELANGANA
+// EXACT 2 GOVERNMENT HOSPITALS — KAMAREDDY, TELANGANA
 export const GOVERNMENT_HOSPITALS: Hospital[] = [
   {
     id: 'GOV-H01',
-    name: 'Government General Hospital, Kamareddy',
-    address: 'Devunipally, Kamareddy, Telangana 503111',
-    lat: 18.3168,
-    lng: 78.3414,
+    name: 'Government Area Hospital, Kamareddy',
+    address: 'Kamareddy Town, Telangana 503111',
+    lat: 18.32278280254398,
+    lng: 78.3374715842639,
     type: 'Government General Hospital',
     isGovernment: true,
     bedsAvailable: 48,
@@ -27,58 +28,26 @@ export const GOVERNMENT_HOSPITALS: Hospital[] = [
   },
   {
     id: 'GOV-H02',
-    name: 'Mother & Child Hospital (MCH), Kamareddy',
-    address: 'Near Government General Hospital, Kamareddy, Telangana 503111',
-    lat: 18.3176,
-    lng: 78.3438,
-    type: 'District Hospital',
-    isGovernment: true,
-    bedsAvailable: 32,
-    phone: '08468-220112',
-  },
-  {
-    id: 'GOV-H03',
     name: 'Government Medical College, Kamareddy',
-    address: 'Collectorate Road, Adloor, Kamareddy, Telangana 503111',
-    lat: 18.3342,
-    lng: 78.3465,
+    address: 'Adloor, Kamareddy, Telangana 503111',
+    lat: 18.333859703137854,
+    lng: 78.35327189676102,
     type: 'Government Medical College',
     isGovernment: true,
     bedsAvailable: 60,
     phone: '08468-220200',
   },
-  {
-    id: 'GOV-H04',
-    name: 'Primary Health Centre (PHC), Rajampet',
-    address: 'Rajampet, Kamareddy District, Telangana 503111',
-    lat: 18.3085,
-    lng: 78.3264,
-    type: 'Government General Hospital',
-    isGovernment: true,
-    bedsAvailable: 14,
-    phone: '08468-224108',
-  },
-  {
-    id: 'GOV-H05',
-    name: 'Community Health Centre (CHC), Bhiknoor',
-    address: 'NH-44 Road, Bhiknoor, Kamareddy District, Telangana 503101',
-    lat: 18.2345,
-    lng: 78.4192,
-    type: 'Government Trauma Center',
-    isGovernment: true,
-    bedsAvailable: 22,
-    phone: '08468-245108',
-  },
 ];
 
+// EXACT 3 AMBULANCES — KAMAREDDY, TELANGANA
 export const INITIAL_AMBULANCES: Ambulance[] = [
   {
     id: 'AMB-101',
     driverName: 'Rajesh Kumar',
     driverPhone: '+91 98480 11201',
     status: 'available',
-    lat: 18.3228,
-    lng: 78.3352,
+    lat: 18.322590167570482,
+    lng: 78.32572999587136,
     assignedCaseId: null,
     vehicleNumber: 'TS-16-EG-1081',
     experienceYears: 7,
@@ -91,8 +60,8 @@ export const INITIAL_AMBULANCES: Ambulance[] = [
     driverName: 'Srinivas Rao',
     driverPhone: '+91 98480 11202',
     status: 'available',
-    lat: 18.3295,
-    lng: 78.3484,
+    lat: 18.32885259008248,
+    lng: 78.34047229433035,
     assignedCaseId: null,
     vehicleNumber: 'TS-16-EG-1082',
     experienceYears: 5,
@@ -105,26 +74,12 @@ export const INITIAL_AMBULANCES: Ambulance[] = [
     driverName: 'Venkatesh Reddy',
     driverPhone: '+91 98480 11203',
     status: 'available',
-    lat: 18.3134,
-    lng: 78.3396,
+    lat: 18.315008634734404,
+    lng: 78.33676068756857,
     assignedCaseId: null,
     vehicleNumber: 'TS-16-EG-1083',
     experienceYears: 9,
     rating: 4.9,
-    currentRouteId: null,
-    etaMinutes: null,
-  },
-  {
-    id: 'AMB-104',
-    driverName: 'Mohammed Imran',
-    driverPhone: '+91 98480 11204',
-    status: 'offline',
-    lat: 18.3198,
-    lng: 78.3521,
-    assignedCaseId: null,
-    vehicleNumber: 'TS-16-EG-1084',
-    experienceYears: 4,
-    rating: 4.7,
     currentRouteId: null,
     etaMinutes: null,
   },
@@ -235,18 +190,49 @@ export function generateVehiclesAlongRoute(
   caseId: string
 ): SimulatedVehicle[] {
   const coords = route.coordinates;
-  const indices = [2, 3, 5, 6, 8, 9, 10].filter((idx) => idx < coords.length - 1);
-  return indices.map((idx, i) => ({
-    id: `VEH-${route.id}-${100 + i}`,
-    lat: coords[idx][0] + (i % 2 === 0 ? 0.0005 : -0.0005),
-    lng: coords[idx][1] + (i % 2 === 0 ? -0.0004 : 0.0004),
-    routeId: route.id,
-    notificationStatus: i === indices.length - 1 ? 'Not connected' : 'Pending',
-    notificationTime: null,
-    ackTime: null,
-    ambulanceId,
-    caseId,
-  }));
+  if (coords.length < 3) return [];
+  const count = Math.min(7, Math.max(3, Math.floor(coords.length / 4)));
+  const vehicles: SimulatedVehicle[] = [];
+  for (let i = 0; i < count; i++) {
+    const idx = Math.floor(((i + 1) / (count + 1)) * (coords.length - 1));
+    vehicles.push({
+      id: `VEH-${route.id}-${100 + i}`,
+      lat: coords[idx][0] + (i % 2 === 0 ? 0.00025 : -0.00025),
+      lng: coords[idx][1] + (i % 2 === 0 ? -0.0002 : 0.0002),
+      routeId: route.id,
+      notificationStatus: i === count - 1 ? 'Not connected' : 'Pending',
+      notificationTime: null,
+      ackTime: null,
+      ambulanceId,
+      caseId,
+    });
+  }
+  return vehicles;
+}
+
+const SIGNAL_NAMES = [
+  'Market Junction Signal',
+  'Bus Stand Signal',
+  'NH-44 Circle Signal',
+  'Collectorate Rd Signal',
+  'Nizamsagar Rd Signal',
+];
+
+export function generateTrafficLightsAlongRoute(route: RouteOption): TrafficLight[] {
+  const coords = route.coordinates;
+  if (coords.length < 3) return [];
+  const positions = [0.25, 0.52, 0.78];
+  return positions.map((frac, idx) => {
+    const ptIdx = Math.min(coords.length - 2, Math.max(1, Math.floor(frac * (coords.length - 1))));
+    return {
+      id: `SIG-${route.id}-${idx + 1}`,
+      name: SIGNAL_NAMES[idx % SIGNAL_NAMES.length],
+      lat: coords[ptIdx][0],
+      lng: coords[ptIdx][1],
+      state: 'red',
+      routeId: route.id,
+    };
+  });
 }
 
 export const SIMULATED_WEATHER: WeatherInfo = {
