@@ -29,7 +29,7 @@ const QUESTIONS = [
     id: 'location',
     title: 'WHERE ARE YOU?',
     prompt: 'Please describe your current location or nearest landmark.',
-    placeholder: 'e.g., Near Banjara Hills Road No. 12 signal',
+    placeholder: 'e.g., Near Kamareddy Bus Stand Circle / Nizamsagar Road',
   },
   {
     id: 'victims',
@@ -159,7 +159,7 @@ export const UserPortal: React.FC = () => {
   const handleConfirmEmergency = () => {
     const parsedVictims = Math.max(1, parseInt(answers.victims.replace(/\D/g, ''), 10) || 1);
     const created = createEmergencyCase({
-      userLocation: answers.location.trim() || 'Hyderabad Central Zone',
+      userLocation: answers.location.trim() || 'Kamareddy Central Zone',
       lat: coords.lat,
       lng: coords.lng,
       victims: parsedVictims,
@@ -481,7 +481,7 @@ export const UserPortal: React.FC = () => {
               <div className="flex justify-between gap-4">
                 <span className="text-slate-500">Location</span>
                 <span className="font-semibold text-right">
-                  {answers.location || 'Hyderabad Central Zone'}
+                  {answers.location || 'Kamareddy Central Zone'}
                 </span>
               </div>
               <div className="flex justify-between gap-4">

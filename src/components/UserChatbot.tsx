@@ -38,7 +38,7 @@ export const UserChatbot: React.FC<UserChatbotProps> = ({ activeCase }) => {
       }`;
     }
     if (lower.includes('hospital') || lower.includes('private')) {
-      return 'SATSS exclusively displays verified Government Hospitals (such as Osmania General, Gandhi Hospital, NIMS, and District Hospitals). Private hospitals are excluded.';
+      return 'SATSS exclusively displays verified Government Hospitals in Kamareddy (such as Government General Hospital Kamareddy, MCH Hospital, Government Medical College, PHC Rajampet, and CHC Bhiknoor). Private hospitals are excluded.';
     }
     if (lower.includes('how') || lower.includes('use') || lower.includes('dial') || lower.includes('108')) {
       return '1) Dial 108 and press Call. 2) Answer the 3 voice/text questions. 3) Confirm your location. 4) Press CONFIRM EMERGENCY. The Admin and Driver portals are notified in real time.';
