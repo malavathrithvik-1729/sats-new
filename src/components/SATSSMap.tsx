@@ -95,10 +95,20 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
     if (!group) return;
     group.clearLayers();
 
+    const isValidCoord = (lat: unknown, lng: unknown): lat is number =>
+      typeof lat === 'number' &&
+      typeof lng === 'number' &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng);
+
     // Draw routes
     routes.forEach((route) => {
+      const validPts = (route.coordinates ?? []).filter(
+        (pt) => Array.isArray(pt) && isValidCoord(pt[0], pt[1])
+      );
+      if (validPts.length < 2) return;
       const isSelected = !selectedRouteId || route.id === selectedRouteId;
-      L.polyline(route.coordinates, {
+      L.polyline(validPts, {
         color: route.color,
         weight: isSelected ? 6 : 3,
         opacity: isSelected ? 0.9 : 0.4,
@@ -112,6 +122,7 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
 
     // Government Hospitals (Green)
     hospitals.forEach((h) => {
+      if (!h || !isValidCoord(h.lat, h.lng)) return;
       const icon = L.divIcon({
         className: 'custom-hosp-icon',
         html: `<div style="width:28px;height:28px;border-radius:8px;background:#16a34a;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:14px;">H</div>`,
@@ -127,6 +138,7 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
 
     // Ambulances (Blue = available, Orange = busy, Slate = offline)
     ambulances.forEach((a) => {
+      if (!a || !isValidCoord(a.lat, a.lng)) return;
       const bg =
         a.status === 'available' ? '#2563eb' : a.status === 'busy' ? '#f97316' : '#64748b';
       const icon = L.divIcon({
@@ -144,7 +156,7 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
 
     // Emergency Cases (Red pulsing)
     cases.forEach((c) => {
-      if (c.status === 'Completed') return;
+      if (!c || c.status === 'Completed' || !isValidCoord(c.lat, c.lng)) return;
       const icon = L.divIcon({
         className: 'custom-case-icon',
         html: `<div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">
@@ -163,6 +175,7 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
 
     // Simulated Connected Vehicle Dots
     vehicles.forEach((v) => {
+      if (!v || !isValidCoord(v.lat, v.lng)) return;
       const color = vehicleColorMap[v.notificationStatus] ?? '#94a3b8';
       const icon = L.divIcon({
         className: 'custom-veh-icon',
