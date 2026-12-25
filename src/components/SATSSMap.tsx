@@ -136,7 +136,7 @@ export const SATSSMap: React.FC<SATSSMapProps> = ({
         iconAnchor: [14, 14],
       });
       const m = L.marker([a.lat, a.lng], { icon }).bindPopup(
-        `<div style="font-size:12px;"><strong>${a.id}</strong> (${a.status.toUpperCase()})<br/>Driver: ${a.driverName}<br/>${a.vehicleNumber}</div>`
+        `<div style="font-size:12px;"><strong>${a.id}</strong> (${(a.status ?? 'offline').toUpperCase()})<br/>Driver: ${a.driverName}<br/>${a.vehicleNumber}</div>`
       );
       if (onSelectAmbulance) m.on('click', () => onSelectAmbulance(a));
       m.addTo(group);

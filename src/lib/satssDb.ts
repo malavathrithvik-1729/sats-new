@@ -27,7 +27,7 @@ export function mapAmbulanceRow(r: any): Ambulance {
     id: r.id,
     driverName: r.driver_name,
     driverPhone: r.driver_phone,
-    status: r.status,
+    status: (r.status ?? 'offline') as Ambulance['status'],
     lat: Number(r.lat),
     lng: Number(r.lng),
     assignedCaseId: r.assigned_case_id ?? null,
