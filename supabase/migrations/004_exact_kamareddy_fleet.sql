@@ -1,5 +1,5 @@
 -- SATSS Exact Kamareddy Fleet & Hospitals (2 Hospitals + 3 Ambulances)
-delete from public.hospitals where id not in ('GOV-H01', 'GOV-H02');
+-- 1. First upsert the 2 target Government Hospitals so FK reassignment succeeds
 insert into public.hospitals (id, name, address, lat, lng, type, is_government, beds_available, phone)
 values
   ('GOV-H01', 'Government Area Hospital, Kamareddy', 'Kamareddy Town, Telangana 503111', 18.32278280254398, 78.3374715842639, 'Government General Hospital', true, 48, '08468-220108'),
@@ -12,7 +12,20 @@ on conflict (id) do update set
   type = excluded.type,
   is_government = true;
 
+-- 2. Reassign any existing emergency_cases referencing old hospitals/ambulances
+update public.emergency_cases
+set target_hospital_id = 'GOV-H01'
+where target_hospital_id not in ('GOV-H01', 'GOV-H02');
+
+update public.emergency_cases
+set assigned_ambulance_id = null
+where assigned_ambulance_id not in ('AMB-101', 'AMB-102', 'AMB-103');
+
+-- 3. Remove extra hospitals & ambulances safely
+delete from public.hospitals where id not in ('GOV-H01', 'GOV-H02');
 delete from public.ambulances where id not in ('AMB-101', 'AMB-102', 'AMB-103');
+
+-- 4. Upsert the exact 3 ambulances in Kamareddy
 insert into public.ambulances (id, driver_name, driver_phone, status, lat, lng, assigned_case_id, vehicle_number, experience_years, rating, current_route_id, eta_minutes)
 values
   ('AMB-101', 'Rajesh Kumar', '+91 98480 11201', 'available', 18.322590167570482, 78.32572999587136, null, 'TS-16-EG-1081', 7, 4.9, null, null),

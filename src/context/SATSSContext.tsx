@@ -67,6 +67,7 @@ interface SATSSContextValue {
     text: string
   ) => void;
   resetDemoData: () => void;
+  clearAllCases: () => Promise<void>;
   getRoutesForCase: (caseId: string, ambulanceId: string) => RouteOption[];
 }
 
@@ -810,6 +811,36 @@ export const SATSSProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [updateState]
   );
 
+  const clearAllCases = useCallback(async () => {
+    if (supabase) {
+      await supabase.from('messages').delete().neq('id', '');
+      await supabase.from('vehicles').delete().neq('id', '');
+      await supabase.from('emergency_cases').delete().neq('id', '');
+      await supabase
+        .from('ambulances')
+        .update({
+          status: 'available',
+          assigned_case_id: null,
+          current_route_id: null,
+          eta_minutes: null,
+        })
+        .neq('id', '');
+    }
+    updateState((prev) => ({
+      ...prev,
+      cases: [],
+      vehicles: [],
+      messages: [],
+      ambulances: prev.ambulances.map((a) => ({
+        ...a,
+        status: 'available',
+        assignedCaseId: null,
+        currentRouteId: null,
+        etaMinutes: null,
+      })),
+    }));
+  }, [updateState]);
+
   const resetDemoData = useCallback(() => {
     updateState(() => ({
       ...INITIAL_STATE,
@@ -848,6 +879,7 @@ export const SATSSProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateVehicleNotification,
         sendMessage,
         resetDemoData,
+        clearAllCases,
         getRoutesForCase,
       }}
     >

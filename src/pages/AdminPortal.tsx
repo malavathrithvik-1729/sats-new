@@ -13,6 +13,7 @@ import {
   CloudSun,
   Map as MapIcon,
   Car,
+  Trash2,
 } from 'lucide-react';
 import {
   BarChart,
@@ -29,7 +30,7 @@ import { calculateDistanceKm, getNearestGovernmentHospital } from '../data/mockD
 import { SATSSMap } from '../components/SATSSMap';
 
 export const AdminPortal: React.FC = () => {
-  const { state } = useSATSS();
+  const { state, clearAllCases } = useSATSS();
 
   const [selectedCase, setSelectedCase] = useState<EmergencyCase | null>(null);
   const [selectedAmbulance, setSelectedAmbulance] = useState<Ambulance | null>(null);
@@ -104,6 +105,24 @@ export const AdminPortal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={async () => {
+                if (
+                  window.confirm(
+                    'Delete ALL emergency cases, vehicle alerts, and messages from Supabase and reset ambulances to available?'
+                  )
+                ) {
+                  await clearAllCases();
+                  setSelectedCase(null);
+                  setSelectedVehicle(null);
+                  setSelectedAmbulance(null);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/30 cursor-pointer"
+              title="Delete all cases from Supabase"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Clear Cases
+            </button>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
               <Eye className="w-3.5 h-3.5" /> Monitoring Only
             </span>
