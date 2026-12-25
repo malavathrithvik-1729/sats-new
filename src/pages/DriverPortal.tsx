@@ -21,6 +21,7 @@ import type { CaseStatus, RouteOption, TrafficLight } from '../types/satss';
 import {
   calculateDistanceKm,
   generateTrafficLightsAlongRoute,
+  getNearestGovernmentHospital,
   SIMULATED_ROAD_CONDITIONS,
   SIMULATED_WEATHER,
 } from '../data/mockData';
@@ -56,6 +57,8 @@ export const DriverPortal: React.FC = () => {
   const [trafficLights, setTrafficLights] = useState<TrafficLight[]>([]);
   const [activeSignalMsg, setActiveSignalMsg] = useState<string>('Standby');
   const [showWeatherModal, setShowWeatherModal] = useState(false);
+  const [isReturnLeg, setIsReturnLeg] = useState(false);
+  const [vehicleTick, setVehicleTick] = useState(0);
 
   const animTimerRef = useRef<number | null>(null);
   const notifTimersRef = useRef<number[]>([]);
@@ -104,6 +107,24 @@ export const DriverPortal: React.FC = () => {
     setSelectedRoute(null);
   };
 
+  const handleStartReturnToHospital = async () => {
+    if (!activeCase) return;
+    const hospital = getNearestGovernmentHospital(activeCase.lat, activeCase.lng);
+    setIsReturnLeg(true);
+    setSelectedRoute(null);
+    setActiveSignalMsg(`Calculating road routes to ${hospital.name}...`);
+    updateCaseStatus(activeCase.id, 'Patient onboard');
+    const hospRoutes = await fetchOSRMRoutes(
+      [currentAmb.lat, currentAmb.lng],
+      [hospital.lat, hospital.lng]
+    );
+    setRouteOptions(hospRoutes);
+    if (hospRoutes[0]) {
+      setSelectedRoute(hospRoutes[0]);
+      setTrafficLights(generateTrafficLightsAlongRoute(hospRoutes[0]));
+      setActiveSignalMsg(`Return route ready to ${hospital.name}`);
+    }
+  };
   const handleSelectRoute = (route: RouteOption) => {
     if (!activeCase) return;
     setSelectedRoute(route);
@@ -142,7 +163,17 @@ export const DriverPortal: React.FC = () => {
       if (stepIdx >= coords.length) {
         if (animTimerRef.current) window.clearInterval(animTimerRef.current);
         setIsSimulating(false);
-        updateCaseStatus(activeCase.id, 'Reached emergency location');
+        // Reset all signals back to RED after crossing
+        setTrafficLights((prev) => prev.map((s) => ({ ...s, state: 'red' })));
+        setActiveSignalMsg(
+          isReturnLeg
+            ? 'Arrived at Government Hospital — signals restored to normal'
+            : 'Arrived at emergency scene — signals restored to normal'
+        );
+        updateCaseStatus(
+          activeCase.id,
+          isReturnLeg ? 'Hospital reached' : 'Reached emergency location'
+        );
         return;
       }
       const [lat, lng] = coords[stepIdx];
@@ -152,24 +183,30 @@ export const DriverPortal: React.FC = () => {
         Math.round(selectedRoute.distanceKm * (1 - progress) * 10) / 10
       );
       const etaMin = Math.max(1, Math.round(selectedRoute.estimatedMinutes * (1 - progress)));
-      const nextStatus: CaseStatus | undefined =
-        progress > 0.65 ? 'Approaching location' : undefined;
+      const nextStatus: CaseStatus | undefined = isReturnLeg
+        ? 'Patient onboard'
+        : progress > 0.65
+          ? 'Approaching location'
+          : undefined;
 
-      // Auto-turn traffic lights GREEN when ambulance approaches within 180m
+      // Advance moving vehicle dots tick
+      setVehicleTick((t) => t + 1);
+
+      // Auto-turn traffic lights GREEN within 250m and back to RED once crossed
       setTrafficLights((prev) => {
         let nearestMsg = '';
         const updated = prev.map((sig) => {
           const dKm = calculateDistanceKm(lat, lng, sig.lat, sig.lng);
-          if (dKm <= 0.25 && sig.state !== 'green') {
-            nearestMsg = `${sig.name} — GREEN (${Math.round(dKm * 1000)}m)`;
+          if (dKm <= 0.25) {
+            if (!nearestMsg) {
+              nearestMsg = `${sig.name} — GREEN (${Math.round(dKm * 1000)}m)`;
+            }
             return { ...sig, state: 'green' as const };
           }
-          if (dKm <= 0.25 && !nearestMsg) {
-            nearestMsg = `${sig.name} — GREEN (${Math.round(dKm * 1000)}m)`;
-          }
-          return sig;
+          // Ambulance has moved away / crossed signal -> turn back to RED
+          return { ...sig, state: 'red' as const };
         });
-        if (nearestMsg) setActiveSignalMsg(nearestMsg);
+        setActiveSignalMsg(nearestMsg || 'All signals normal (RED) — clearing corridor ahead');
         return updated;
       });
 
@@ -365,7 +402,13 @@ export const DriverPortal: React.FC = () => {
                   cases={[activeCase]}
                   routes={routeOptions}
                   selectedRouteId={selectedRoute?.id ?? activeCase.selectedRouteId}
-                  vehicles={state.vehicles.filter((v) => v.caseId === activeCase.id)}
+                  vehicles={state.vehicles
+                    .filter((v) => v.caseId === activeCase.id)
+                    .map((v, i) => ({
+                      ...v,
+                      lat: v.lat + Math.sin((vehicleTick + i) * 0.45) * 0.00018,
+                      lng: v.lng + Math.cos((vehicleTick + i) * 0.45) * 0.00018,
+                    }))}
                   trafficLights={trafficLights}
                 />
                 <div className="mt-2.5 flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-slate-900 text-emerald-400 font-medium">
@@ -377,8 +420,20 @@ export const DriverPortal: React.FC = () => {
               {/* 3 Route Options */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                  <h3 className="font-bold text-sm">Select Alternative Route</h3>
-                  <button
+                  <h3 className="font-bold text-sm">
+                    {isReturnLeg ? 'Return Route to Government Hospital' : 'Select Alternative Route'}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    {!isReturnLeg &&
+                      activeCase.status === 'Reached emergency location' && (
+                        <button
+                          onClick={handleStartReturnToHospital}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow cursor-pointer"
+                        >
+                          <Navigation className="w-3.5 h-3.5" /> Return to Hospital
+                        </button>
+                      )}
+                    <button
                     onClick={handleStartJourney}
                     disabled={!selectedRoute || isSimulating}
                     className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
@@ -388,8 +443,9 @@ export const DriverPortal: React.FC = () => {
                     }`}
                   >
                     <Play className="w-4 h-4" />
-                    {isSimulating ? 'JOURNEY IN PROGRESS...' : 'START JOURNEY'}
+                    {isSimulating ? 'JOURNEY IN PROGRESS...' : isReturnLeg ? 'START HOSPITAL JOURNEY' : 'START JOURNEY'}
                   </button>
+                  </div>
                 </div>
 
                 <div className="grid md:grid-cols-3 gap-3">
