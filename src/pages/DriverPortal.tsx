@@ -21,6 +21,7 @@ export const DriverPortal: React.FC = () => {
     updateAmbulancePosition,
     updateCaseStatus,
     updateVehicleNotification,
+    sendMessage,
   } = useSATSS();
 
   const [selectedAmbId, setSelectedAmbId] = useState('AMB-101');
@@ -40,6 +41,7 @@ export const DriverPortal: React.FC = () => {
   const [showChat, setShowChat] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
   const [callText, setCallText] = useState('Dialing…');
+  const [seenUserCallId, setSeenUserCallId] = useState<string | null>(null);
 
   const animTimerRef = useRef<number | null>(null);
   const notifTimersRef = useRef<number[]>([]);
@@ -227,6 +229,14 @@ export const DriverPortal: React.FC = () => {
     updateCaseStatus(activeCase.id, 'Completed');
   };
 
+  const lastUserCall = activeCase
+    ? [...state.messages]
+        .reverse()
+        .find((m) => m.caseId === activeCase.id && m.text === '__CALL_USER__')
+    : undefined;
+  const incomingUserCall =
+    lastUserCall && lastUserCall.id !== seenUserCallId ? lastUserCall : null;
+
   const showHospitalPicker =
     activeCase &&
     !isSimulating &&
@@ -337,9 +347,17 @@ export const DriverPortal: React.FC = () => {
                   <button
                     onClick={() => {
                       setShowCallModal(true);
-                      setCallText('Connecting…');
+                      setCallText('Ringing emergency caller in real time…');
+                      sendMessage(
+                        activeCase.id,
+                        'driver',
+                        `${currentAmb.driverName} (${currentAmb.id})`,
+                        '__CALL_DRIVER__'
+                      );
                       setTimeout(() => {
-                        setCallText('Caller: "We are waiting near the main road. Please hurry."');
+                        setCallText(
+                          'Call alert sent to caller device! Use User Chat microphone to exchange voice notes.'
+                        );
                       }, 1200);
                     }}
                     className="py-2 rounded-lg bg-[#ef4444] hover:bg-red-600 text-white text-[11px] font-bold cursor-pointer"
@@ -629,6 +647,34 @@ export const DriverPortal: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Real-time Incoming Call Banner from User */}
+      {incomingUserCall && (
+        <div className="fixed inset-0 z-[8500] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#111827] border-2 border-[#10b981] rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div className="text-5xl mb-2 animate-bounce">📞</div>
+            <h3 className="text-lg font-black text-white mb-1">Incoming Call from Caller!</h3>
+            <p className="text-xs text-[#6ee7b7] mb-5">{incomingUserCall.senderName}</p>
+            <div className="flex justify-center gap-4">
+              <button
+                onClick={() => {
+                  setSeenUserCallId(incomingUserCall.id);
+                  setShowChat(true);
+                }}
+                className="px-5 py-2.5 rounded-full bg-[#10b981] hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+              >
+                Open Chat &amp; Voice
+              </button>
+              <button
+                onClick={() => setSeenUserCallId(incomingUserCall.id)}
+                className="px-5 py-2.5 rounded-full bg-[#ef4444] hover:bg-red-600 text-white text-xs font-bold cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Simulated Call Modal */}
       {showCallModal && (

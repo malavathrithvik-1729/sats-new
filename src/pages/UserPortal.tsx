@@ -220,15 +220,27 @@ export const UserPortal: React.FC = () => {
 
   const handleOpenCall = () => {
     setShowCallModal(true);
-    setCallText('Connecting…');
+    setCallText('Ringing ambulance driver in real time…');
     speak('Calling ambulance driver.');
+    if (activeCase) {
+      sendMessage(activeCase.id, 'user', 'Emergency Caller', '__CALL_USER__');
+    }
     setTimeout(() => {
       setCallText(
-        `Driver: "Hello, ${assignedAmbulance?.driverName ?? 'Emergency Team'} here. Smart signal corridor is active — stay calm."`
+        `Call signal sent to ${assignedAmbulance?.driverName ?? 'Driver'}. You can also send instant voice notes in Driver Chat.`
       );
-      speak('We have signal clearance on the route. Stay calm.');
     }, 1500);
   };
+
+  // Real-time incoming call alert from Driver
+  const lastDriverCall = activeCase
+    ? [...state.messages]
+        .reverse()
+        .find((m) => m.caseId === activeCase.id && m.text === '__CALL_DRIVER__')
+    : undefined;
+  const [seenDriverCallId, setSeenDriverCallId] = useState<string | null>(null);
+  const incomingDriverCall =
+    lastDriverCall && lastDriverCall.id !== seenDriverCallId ? lastDriverCall : null;
 
   const showArrivalOverlay =
     activeCase?.status === 'Reached emergency location' && !dismissedArrival;
@@ -668,6 +680,34 @@ export const UserPortal: React.FC = () => {
           >
             Close
           </button>
+        </div>
+      )}
+
+      {/* Real-time Incoming Call Banner from Driver */}
+      {incomingDriverCall && (
+        <div className="fixed inset-0 z-[8500] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#111827] border-2 border-[#10b981] rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <div className="text-5xl mb-2 animate-bounce">📞</div>
+            <h3 className="text-lg font-black text-white mb-1">Incoming Call from Driver!</h3>
+            <p className="text-xs text-[#6ee7b7] mb-5">{incomingDriverCall.senderName}</p>
+            <div className="flex justify-center gap-4">
+              <button
+                onClick={() => {
+                  setSeenDriverCallId(incomingDriverCall.id);
+                  setActivePanel('driver');
+                }}
+                className="px-5 py-2.5 rounded-full bg-[#10b981] hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+              >
+                Open Chat &amp; Voice
+              </button>
+              <button
+                onClick={() => setSeenDriverCallId(incomingDriverCall.id)}
+                className="px-5 py-2.5 rounded-full bg-[#ef4444] hover:bg-red-600 text-white text-xs font-bold cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
