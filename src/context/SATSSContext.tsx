@@ -698,17 +698,19 @@ export const SATSSProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cases: prev.cases.map((c) => (c.id === caseId ? { ...c, status, updatedAt: now } : c)),
         ambulances:
           status === 'Completed' && ambId
-            ? prev.ambulances.map((a) =>
-                a.id === ambId
-                  ? {
-                      ...a,
-                      status: 'available',
-                      assignedCaseId: null,
-                      currentRouteId: null,
-                      etaMinutes: null,
-                    }
-                  : a
-              )
+            ? prev.ambulances.map((a) => {
+                if (a.id !== ambId) return a;
+                const base = INITIAL_STATE.ambulances.find((b) => b.id === ambId);
+                return {
+                  ...a,
+                  status: 'available',
+                  assignedCaseId: null,
+                  currentRouteId: null,
+                  etaMinutes: null,
+                  lat: base ? base.lat : a.lat,
+                  lng: base ? base.lng : a.lng,
+                };
+              })
             : prev.ambulances,
         messages: [...prev.messages, sysMsg],
       }));
@@ -722,14 +724,20 @@ export const SATSSProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (error) setLastError(`Failed to update case status: ${error.message}`);
           });
         if (status === 'Completed' && ambId) {
+          const base = INITIAL_STATE.ambulances.find((b) => b.id === ambId);
+          const resetPayload: Record<string, unknown> = {
+            status: 'available',
+            assigned_case_id: null,
+            current_route_id: null,
+            eta_minutes: null,
+          };
+          if (base) {
+            resetPayload.lat = base.lat;
+            resetPayload.lng = base.lng;
+          }
           supabase
             .from('ambulances')
-            .update({
-              status: 'available',
-              assigned_case_id: null,
-              current_route_id: null,
-              eta_minutes: null,
-            })
+            .update(resetPayload)
             .eq('id', ambId)
             .then(() => {});
         }

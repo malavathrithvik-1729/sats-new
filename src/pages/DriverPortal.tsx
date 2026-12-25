@@ -425,7 +425,8 @@ export const DriverPortal: React.FC = () => {
                   </h3>
                   <div className="flex items-center gap-2">
                     {!isReturnLeg &&
-                      activeCase.status === 'Reached emergency location' && (
+                      (activeCase.status === 'Reached emergency location' ||
+                        activeCase.status === 'Patient onboard') && (
                         <button
                           onClick={handleStartReturnToHospital}
                           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow cursor-pointer"
@@ -433,6 +434,19 @@ export const DriverPortal: React.FC = () => {
                           <Navigation className="w-3.5 h-3.5" /> Return to Hospital
                         </button>
                       )}
+                    {activeCase.status === 'Hospital reached' && (
+                      <button
+                        onClick={() => {
+                          setIsReturnLeg(false);
+                          setSelectedRoute(null);
+                          setTrafficLights([]);
+                          updateCaseStatus(activeCase.id, 'Completed');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Complete &amp; Return to Base
+                      </button>
+                    )}
                     <button
                     onClick={handleStartJourney}
                     disabled={!selectedRoute || isSimulating}
